@@ -99,15 +99,22 @@ function App() {
     })
   }
 
-  const undo = () => setHistory(undoHistory)
-  const redo = () => setHistory(redoHistory)
+  const undo = () => {
+    if (!transactionStartRef.current) setHistory(undoHistory)
+  }
+  const redo = () => {
+    if (!transactionStartRef.current) setHistory(redoHistory)
+  }
 
   useEffect(() => {
     const handleHistoryShortcut = (event: KeyboardEvent) => {
       if (!event.ctrlKey && !event.metaKey) return
       const target = event.target
       if (target instanceof HTMLElement && (
-        target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
+        target.isContentEditable ||
+        (target instanceof HTMLInputElement && target.type !== 'range') ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement
       )) return
       const key = event.key.toLowerCase()
       const isUndo = key === 'z' && !event.shiftKey
