@@ -1041,3 +1041,20 @@
     grid-template-columns: minmax(0, 1fr) 4.2rem;
   }
 }
+
+@media (max-height: 26rem) {
+  .sidebar {
+    min-height: 0;
+  }
+
+  .sidebar-content {
+    overflow-y: auto;
+    scrollbar-color: rgba(122, 88, 46, 0.45) transparent;
+    scrollbar-width: thin;
+  }
+
+  .info-panel {
+    flex: 1 0 auto;
+    overflow: visible;
+  }
+}
