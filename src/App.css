@@ -242,7 +242,6 @@
   grid-row: 1 / -1;
   min-width: 0;
   cursor: ns-resize;
-  touch-action: none;
 }
 
 .stack-column-slider:focus-visible {

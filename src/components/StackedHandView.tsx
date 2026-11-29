@@ -1,4 +1,7 @@
-import { Fragment, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import {
+  Fragment, useLayoutEffect, useMemo, useRef, useState,
+  type CSSProperties, type PointerEvent,
+} from 'react'
 import {
   MAX_EDITABLE_TILE_COUNT,
   STANDARD_TILE_LIMIT,
@@ -20,9 +23,12 @@ type StackedHandViewProps = {
   overlay?: HandOverlay
 }
 
+const TOUCH_TAP_DISTANCE = 8
+
 type DragState = {
   pointerId: number
   rank: number
+  touch?: { x: number; y: number; moved: boolean }
 }
 
 type DecompositionLine = {
@@ -162,6 +168,17 @@ export function StackedHandView({
     onCountChange(rank, countAtPointer(clientY))
   }
 
+  const finishPointerEdit = (event: PointerEvent<HTMLDivElement>, applyTap = false) => {
+    const drag = dragRef.current
+    if (drag?.pointerId !== event.pointerId) return
+    dragRef.current = null
+    if (!drag.touch) {
+      onEditEnd()
+    } else if (applyTap && !drag.touch.moved) {
+      updateFromPointer(drag.rank, event.clientY)
+    }
+  }
+
   return (
     <section className="view-card stacked-view" aria-label="Editable stacked hand view">
       <div className="stacked-scroll" ref={scrollRef}>
@@ -254,36 +271,32 @@ export function StackedHandView({
                   aria-valuetext={`${count} ${count === 1 ? 'tile' : 'tiles'}`}
                   style={{ gridColumn: rank, gridRow: `1 / ${MAX_EDITABLE_TILE_COUNT + 1}` }}
                   onPointerDown={(event) => {
-                    if (event.pointerType === 'mouse' && event.button !== 0) return
+                    if (dragRef.current || !event.isPrimary || event.button !== 0) return
+                    const touch = event.pointerType === 'touch'
+                      ? { x: event.clientX, y: event.clientY, moved: false }
+                      : undefined
                     event.currentTarget.setPointerCapture(event.pointerId)
-                    dragRef.current = { pointerId: event.pointerId, rank }
-                    onEditStart()
-                    updateFromPointer(rank, event.clientY)
+                    dragRef.current = { pointerId: event.pointerId, rank, touch }
+                    if (!touch) {
+                      onEditStart()
+                      updateFromPointer(rank, event.clientY)
+                    }
                   }}
                   onPointerMove={(event) => {
                     const drag = dragRef.current
-                    if (drag?.pointerId === event.pointerId) {
+                    if (drag?.pointerId !== event.pointerId) return
+                    if (drag.touch) {
+                      const distance = Math.hypot(
+                        event.clientX - drag.touch.x, event.clientY - drag.touch.y,
+                      )
+                      if (distance > TOUCH_TAP_DISTANCE) drag.touch.moved = true
+                    } else {
                       updateFromPointer(drag.rank, event.clientY)
                     }
                   }}
-                  onPointerUp={(event) => {
-                    if (dragRef.current?.pointerId === event.pointerId) {
-                      dragRef.current = null
-                      onEditEnd()
-                    }
-                  }}
-                  onPointerCancel={(event) => {
-                    if (dragRef.current?.pointerId === event.pointerId) {
-                      dragRef.current = null
-                      onEditEnd()
-                    }
-                  }}
-                  onLostPointerCapture={() => {
-                    if (dragRef.current?.rank === rank) {
-                      dragRef.current = null
-                      onEditEnd()
-                    }
-                  }}
+                  onPointerUp={(event) => finishPointerEdit(event, true)}
+                  onPointerCancel={finishPointerEdit}
+                  onLostPointerCapture={finishPointerEdit}
                   onKeyDown={(event) => {
                     if (event.key === 'ArrowLeft') {
                       focusAdjacentStack(rank, -1)
