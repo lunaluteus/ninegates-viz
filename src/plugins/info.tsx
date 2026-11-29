@@ -54,7 +54,8 @@ const controlsInfoPlugin: InfoPlugin = {
   calculate: () => ({ data: null }),
   render: () => (
     <ul className="controls-list">
-      <li>Click or drag a stack to set its height</li>
+      <li>Click or drag a stack with a mouse to set its height</li>
+      <li>On a touch screen, tap to edit a stack or swipe to scroll</li>
       <li>← → switch stacks</li>
       <li>↑ ↓ / Home / End edit a focused stack</li>
       <li>Ctrl+Z undo; Ctrl+Y or Ctrl+Shift+Z redo</li>
