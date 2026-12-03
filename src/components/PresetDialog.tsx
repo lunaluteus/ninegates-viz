@@ -54,10 +54,14 @@ export function PresetDialog({ presets, onSelect, onClose }: PresetDialogProps) 
     }
   }
 
-  const startLongPress = (preset: HandPreset, pointerType: string) => {
-    if (pointerType === 'mouse') return
-    longPressHandledRef.current = false
+  const resetLongPress = () => {
     clearLongPress()
+    longPressHandledRef.current = false
+  }
+
+  const startLongPress = (preset: HandPreset, pointerType: string) => {
+    resetLongPress()
+    if (pointerType === 'mouse') return
     longPressTimerRef.current = window.setTimeout(() => {
       longPressHandledRef.current = true
       setDetailPresetId(preset.id)
@@ -85,8 +89,8 @@ export function PresetDialog({ presets, onSelect, onClose }: PresetDialogProps) 
                     key={preset.id}
                     autoFocus={groupIndex === 0 && index === 0}
                     aria-label={`(${preset.n}, ${preset.m}) ${formatVector(preset.counts)}${markerText ? `, ${markerText}` : ''}`}
-                    onClick={() => {
-                      if (longPressHandledRef.current) {
+                    onClick={(event) => {
+                      if (longPressHandledRef.current && event.detail > 0) {
                         longPressHandledRef.current = false
                         return
                       }
@@ -98,7 +102,7 @@ export function PresetDialog({ presets, onSelect, onClose }: PresetDialogProps) 
                     onBlur={() => setDetailPresetId(null)}
                     onPointerDown={(event) => startLongPress(preset, event.pointerType)}
                     onPointerUp={clearLongPress}
-                    onPointerCancel={clearLongPress}
+                    onPointerCancel={resetLongPress}
                   >
                     <span className="preset-card-header" aria-hidden="true">
                       <span className="preset-card-index">#{index + 1}</span>
