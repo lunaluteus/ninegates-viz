@@ -27,9 +27,9 @@ export function InfoTabs({
 
   const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     let nextIndex: number | undefined
-    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+    if (event.key === 'ArrowRight') {
       nextIndex = (activeIndex + 1) % plugins.length
-    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+    } else if (event.key === 'ArrowLeft') {
       nextIndex = (activeIndex - 1 + plugins.length) % plugins.length
     } else if (event.key === 'Home') {
       nextIndex = 0
@@ -68,15 +68,22 @@ export function InfoTabs({
           )
         })}
       </div>
-      <div
-        id={`info-panel-${activePlugin.id}`}
-        className="info-tabpanel"
-        role="tabpanel"
-        aria-labelledby={`info-tab-${activePlugin.id}`}
-        tabIndex={0}
-      >
-        {result && activePlugin.render(result.data, counts, { onPreviewOverlayChange })}
-      </div>
+      {plugins.map((plugin) => {
+        const isActive = plugin.id === activePlugin.id
+        return (
+          <div
+            key={plugin.id}
+            id={`info-panel-${plugin.id}`}
+            className="info-tabpanel"
+            role="tabpanel"
+            aria-labelledby={`info-tab-${plugin.id}`}
+            hidden={!isActive}
+            tabIndex={isActive ? 0 : undefined}
+          >
+            {isActive && result && plugin.render(result.data, counts, { onPreviewOverlayChange })}
+          </div>
+        )
+      })}
     </section>
   )
 }
