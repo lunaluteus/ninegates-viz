@@ -7,8 +7,16 @@ type ModalDialogProps = {
   onClose: () => void
 }
 
+function isBackdropEvent(event: MouseEvent<HTMLDialogElement>): boolean {
+  if (event.target !== event.currentTarget) return false
+  const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect()
+  return event.clientX < left || event.clientX >= right ||
+    event.clientY < top || event.clientY >= bottom
+}
+
 export function ModalDialog({ className, title, children, onClose }: ModalDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const startedOnBackdrop = useRef(false)
   const titleId = useId()
 
   useEffect(() => {
@@ -21,7 +29,9 @@ export function ModalDialog({ className, title, children, onClose }: ModalDialog
   }, [])
 
   const handleBackdropClick = (event: MouseEvent<HTMLDialogElement>) => {
-    if (event.target === event.currentTarget) onClose()
+    const shouldClose = startedOnBackdrop.current && isBackdropEvent(event)
+    startedOnBackdrop.current = false
+    if (shouldClose) onClose()
   }
 
   return (
@@ -32,6 +42,12 @@ export function ModalDialog({ className, title, children, onClose }: ModalDialog
       onCancel={(event) => {
         event.preventDefault()
         onClose()
+      }}
+      onPointerDown={(event) => {
+        if (event.isPrimary) startedOnBackdrop.current = isBackdropEvent(event)
+      }}
+      onPointerCancel={(event) => {
+        if (event.isPrimary) startedOnBackdrop.current = false
       }}
       onClick={handleBackdropClick}
     >
